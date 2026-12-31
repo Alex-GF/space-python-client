@@ -48,10 +48,12 @@ class FeatureEvaluationResult:
             FeatureEvaluationResult: Parsed evaluation result.
         """
         payload = data or {}
+        used = payload.get("used")
+        limit = payload.get("limit")
         return cls(
             eval=bool(payload.get("eval", False)),
-            used=dict(payload.get("used", {})),
-            limit=dict(payload.get("limit", {})),
+            used=dict(used) if used is not None else {},
+            limit=dict(limit) if limit is not None else {},
             error=EvaluationError.from_dict(payload.get("error")),
             consumption_id=payload.get("consumptionId"),
         )

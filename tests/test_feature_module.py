@@ -3,6 +3,8 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+import respx
+from conftest import API_URL
 
 from space_client.space_client import SpaceClient
 from space_client.types import CacheOptions, SpaceConnectionOptions
@@ -57,3 +59,20 @@ def test_evaluate_revert_and_pricing_token(monkeypatch):
     # Cached token
     token2 = client.features.generate_user_pricing_token("u1")
     assert token2 == "token-123"
+
+
+@respx.mock
+def test_evaluate_preserves_service_error_with_null_usage_and_limit(space):
+    client, call = space
+    error = {"code": "SERVICE_DISABLED", "message": "Service disabled"}
+    respx.post(f"{API_URL}/features/u1/f1").respond(
+        200, json={"eval": False, "used": None, "limit": None, "error": error}
+    )
+
+    result = call(client.features.evaluate("u1", "f1"))
+
+    assert result.eval is False
+    assert result.used == {}
+    assert result.limit == {}
+    assert result.error.code == "SERVICE_DISABLED"
+    assert result.error.message == "Service disabled"
