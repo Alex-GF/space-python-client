@@ -50,6 +50,11 @@ def _event_id_window(option: EventDeduplicationOptions | bool | None) -> EventId
     return EventIdWindow(max_entries=option.max_entries, window_seconds=option.window_seconds)
 
 
+def _event_name(code: str) -> str:
+    name = code.lower()
+    return "pricing_activated" if name == "pricing_actived" else name
+
+
 PRICINGS_NAMESPACE = "/pricings"
 CONTRACTS_NAMESPACE = "/contracts"
 
@@ -73,7 +78,7 @@ class BaseSpaceClient:
         SpaceEvent.SYNCHRONIZED.value,
         SpaceEvent.PRICING_CREATED.value,
         SpaceEvent.PRICING_ARCHIVED.value,
-        SpaceEvent.PRICING_ACTIVED.value,
+        SpaceEvent.PRICING_ACTIVATED.value,
         SpaceEvent.SERVICE_DISABLED.value,
         SpaceEvent.RESYNC.value,
         SpaceEvent.ERROR.value,
@@ -128,6 +133,7 @@ class BaseSpaceClient:
         # python-socketio connection means connecting again.
         self._socket_namespaces: list[str] = []
         # The eventIds seen recently, shared by both namespaces (None: off).
+        self._activation_ids = EventIdWindow()
         self._event_ids = _event_id_window(getattr(options, "event_deduplication", True))
         # Whether each namespace connected before, to tell a reconnection.
         self._connected_before = {"pricings": False, "contracts": False}
@@ -146,7 +152,7 @@ class BaseSpaceClient:
         def _on_message(data: Any) -> None:
             if not isinstance(data, dict):
                 return
-            code = str(data.get("code", "")).lower()
+            code = _event_name(str(data.get("code", "")))
             if code in self._CONTRACT_EVENTS:
                 # Contract events come only from the authenticated namespace.
                 return
@@ -207,11 +213,10 @@ class BaseSpaceClient:
         event_id = data.get("eventId")
         if not isinstance(event_id, str) or not event_id:
             event_id = None
-        if (
-            event_id is not None
-            and self._event_ids is not None
-            and not self._event_ids.accept(event_id)
-        ):
+        ids = self._event_ids
+        if ids is None and _event_name(str(data.get("code", ""))) == "pricing_activated":
+            ids = self._activation_ids
+        if event_id is not None and ids is not None and not ids.accept(event_id):
             return False, None
         details = data.get("details")
         if isinstance(details, dict):
@@ -268,7 +273,7 @@ class BaseSpaceClient:
 
         Args:
             event (str): Event name. Supported values include synchronized,
-                pricing_created, pricing_archived, pricing_actived,
+                pricing_created, pricing_archived, pricing_activated,
                 service_disabled, contract_created, contract_novated,
                 contract_deleted, contract_renewed, resync, and error. Contract
                 events are received on the authenticated ``/contracts``
@@ -284,7 +289,7 @@ class BaseSpaceClient:
         Returns:
             None: Listener registration updates internal callback registry.
         """
-        event_lower = event.lower()
+        event_lower = _event_name(event)
         if event_lower in self._VALID_EVENTS:
             self._callbacks[event_lower] = callback
 
@@ -297,7 +302,7 @@ class BaseSpaceClient:
         Returns:
             None: No value is returned.
         """
-        event_lower = event.lower()
+        event_lower = _event_name(event)
         if event_lower in self._VALID_EVENTS:
             self._callbacks.pop(event_lower, None)
 

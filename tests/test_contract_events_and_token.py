@@ -61,9 +61,26 @@ def test_pricing_pair_uses_the_member_organization_and_dispatches_once_each():
     seen = []
     client.on("pricing_created", lambda _: seen.append("created"))
     client.on("pricing_actived", lambda _: seen.append("active"))
-    for code in ("PRICING_CREATED", "PRICING_ACTIVED"):
-        client._socket.trigger("message", {"code": code, "details": {}}, namespace="/pricings")
+    for code in ("PRICING_CREATED", "PRICING_ACTIVATED", "PRICING_ACTIVED"):
+        event_id = "activation" if code.startswith("PRICING_ACT") else code
+        client._socket.trigger("message", {"code": code, "eventId": event_id, "details": {}}, namespace="/pricings")
     assert seen == ["created", "active"]
+    client.close()
+
+
+def test_activation_aliases_without_general_deduplication():
+    client = SpaceClient(options(event_deduplication=False))
+    seen = []
+    client.on("pricing_activated", lambda event: seen.append(event.event_id))
+    for code, event_id in [
+        ("PRICING_ACTIVED", "legacy"),
+        ("PRICING_ACTIVED", "pair"),
+        ("PRICING_ACTIVATED", "pair"),
+        ("PRICING_ACTIVATED", "new"),
+    ]:
+        data = {"code": code, "eventId": event_id, "details": {}}
+        client._socket.trigger("message", data, namespace="/pricings")
+    assert seen == ["legacy", "pair", "new"]
     client.close()
 
 

@@ -5,6 +5,7 @@ class SpaceEvent(str, Enum):
     SYNCHRONIZED = "synchronized"
     PRICING_CREATED = "pricing_created"
     PRICING_ARCHIVED = "pricing_archived"
+    PRICING_ACTIVATED = "pricing_activated"
     PRICING_ACTIVED = "pricing_actived"
     SERVICE_DISABLED = "service_disabled"
     CONTRACT_CREATED = "contract_created"
