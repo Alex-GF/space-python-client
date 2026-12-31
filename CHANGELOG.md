@@ -2,7 +2,7 @@
 
 ## 1.2.0
 
-- Authenticate `/pricings` like `/contracts` for SPACE 1.12. Upgrade before the server.
+- Authenticate `/pricings` like `/contracts` for SPACE 2.0. Upgrade before the server.
 - Support `pricing_activated` and its deprecated alias `pricing_actived` as one notification per activation. New SPHERE versions also emit `pricing_created`.
 
 ## 1.1.0 - 2026-11-04
