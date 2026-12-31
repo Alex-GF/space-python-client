@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Authenticate `/pricings` like `/contracts` for SPACE 2.0. Upgrade before the server.
+- Manual additions deliver creation and activation separately. Subscribe to activation for a single refresh.
+
 ## 1.1.0 - 2026-11-04
 
 - Integrate the subscription-change API, contract event notifications and subscription token types.

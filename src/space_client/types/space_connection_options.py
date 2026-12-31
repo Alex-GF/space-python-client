@@ -13,8 +13,8 @@ class SpaceConnectionOptions:
     timeout: int = 5000
     cache: CacheOptions | None = None
     organization_id: str | None = None
-    """Organisation of a member user key (``usr_...``). Sent with the
-    ``/contracts`` events handshake, which Space requires for user keys; not
+    """Organisation of a member user key (``usr_...``). Sent with both
+    event handshakes, which Space requires for user keys; not
     needed for organisation keys."""
     event_deduplication: EventDeduplicationOptions | bool = True
     """Drop repeated events by ``eventId`` (a consumer can receive one event

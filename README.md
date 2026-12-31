@@ -1,5 +1,14 @@
 # Space Python Client
 
+## Release 1.2.0
+
+Upgrade before deploying SPACE 2.0. Both `/pricings` and `/contracts` send the configured
+API key at connection time. Organization keys of any scope select their own organization.
+With a user key, set `organization_id` to an organization you can access. Revocation stops delivery.
+On SPACE 2.0 a new manual version emits `pricing_created` followed by `pricing_actived`.
+Refresh on `pricing_actived` alone to handle manual uploads, SPHERE imports and reactivations once.
+Contact changes now emit `contract_novated` even when the version hash stays the same.
+
 ## Release 1.1.0
 
 This minor release preserves existing public methods and adds subscription reads, contract events,

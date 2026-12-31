@@ -247,11 +247,7 @@ class BaseSpaceClient:
     def _connect_arguments(self) -> dict[str, Any]:
         """What ``socket.connect`` is called with.
 
-        ``/contracts`` only answers authenticated callers: the API key goes in
-        the Socket.IO ``auth`` payload (with ``organizationId`` when one is
-        configured, as member user keys need) and, for servers that read the
-        handshake, the ``x-api-key`` header. ``/pricings`` stays anonymous
-        unless contracts are wanted too, since both share one connection.
+        Both namespaces authenticate the same organization on every connection.
         """
         namespaces = self._wanted_namespaces()
         arguments: dict[str, Any] = {
@@ -259,13 +255,12 @@ class BaseSpaceClient:
             "socketio_path": "events",
             "wait": False,
         }
-        if CONTRACTS_NAMESPACE in namespaces:
-            auth = {"apiKey": self._api_key}
-            if self._organization_id:
-                # Member user keys act in an organisation they name.
-                auth["organizationId"] = self._organization_id
-            arguments["auth"] = auth
-            arguments["headers"] = {"x-api-key": self._api_key}
+        auth = {"apiKey": self._api_key}
+        if self._organization_id:
+            # Member user keys act in an organisation they name.
+            auth["organizationId"] = self._organization_id
+        arguments["auth"] = auth
+        arguments["headers"] = {"x-api-key": self._api_key}
         return arguments
 
     def on(self, event: str, callback: Callable[[Any], None]) -> None:

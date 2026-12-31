@@ -51,6 +51,19 @@ def test_without_contract_listeners_only_the_pricings_namespace_is_opened():
     client = SpaceClient(options())
     (first,) = client._socket.connect_calls
     assert first["namespaces"] == ["/pricings"]
+    assert first["auth"] == {"apiKey": "org-key"}
+    client.close()
+
+
+def test_pricing_pair_uses_the_member_organization_and_dispatches_once_each():
+    client = SpaceClient(options(organization_id="org-1"))
+    assert client._socket.connect_calls[-1]["auth"] == {"apiKey": "org-key", "organizationId": "org-1"}
+    seen = []
+    client.on("pricing_created", lambda _: seen.append("created"))
+    client.on("pricing_actived", lambda _: seen.append("active"))
+    for code in ("PRICING_CREATED", "PRICING_ACTIVED"):
+        client._socket.trigger("message", {"code": code, "details": {}}, namespace="/pricings")
+    assert seen == ["created", "active"]
     client.close()
 
 
@@ -77,7 +90,7 @@ def test_registering_a_contract_listener_opens_the_authenticated_contracts_names
 
 def test_a_member_user_key_sends_its_organization_with_the_handshake():
     client = SpaceClient(options(organization_id="org-1"))
-    assert client._socket.connect_calls[-1].get("auth") is None  # /pricings stays anonymous
+    assert client._socket.connect_calls[-1].get("auth") == {"apiKey": "org-key", "organizationId": "org-1"}
 
     client.on("contract_novated", lambda _d: None)
 
